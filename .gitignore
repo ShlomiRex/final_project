@@ -17,13 +17,16 @@ stable_diffusion_research/outputs/checkpoints/
 dataset_cache/
 *.fdb_latexmk
 *.fls
+*.aux
 *.log
 *.out
+*.err
 *.lock
 old/stable_diffusion/notebooks-old/complete_new_model/diffusers/outputs/
 old/stable_diffusion_research/mlruns/
 
 slurm/logs/
+slurm/**/logs/
 notebooks/.ipynb_checkpoints/
 research-paper/src/main.synctex.gz
 outputs/
