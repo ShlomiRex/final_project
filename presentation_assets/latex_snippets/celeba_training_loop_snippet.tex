@@ -1,0 +1,69 @@
+\documentclass{article}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage{lmodern}
+\usepackage[a4paper, margin=0.75in, top=0.75in, bottom=0.75in]{geometry}
+\usepackage{listings}
+
+\lstdefinestyle{pythonstyle}{
+    language=Python,
+    backgroundcolor=\color{gray!10},
+    basicstyle=\ttfamily\small,
+    keywordstyle=\color{blue!70!black}\bfseries,
+    commentstyle=\color{green!50!black}\itshape,
+    stringstyle=\color{orange!80!black},
+    numberstyle=\tiny\color{gray},
+    frame=single,
+    framesep=4pt,
+    rulecolor=\color{gray!40},
+    numbers=left,
+    numbersep=8pt,
+    breaklines=true,
+    showstringspaces=false,
+    tabsize=4,
+    captionpos=b,
+    aboveskip=0.8em,
+    belowskip=0.8em,
+}
+\lstset{style=pythonstyle}
+
+\pagestyle{empty}
+
+\begin{document}
+
+\begin{lstlisting}[language=Python, caption={Training loop --- high-level pipeline (simplified)}]
+# Resume state if a checkpoint exists
+global_step, start_epoch = load_training_state_if_available()
+
+for epoch in range(start_epoch, NUM_EPOCHS):
+    unet.train()
+
+    for images, captions, _ in dataloader:
+        images = images.to(device)          # [B, 3, 256, 256]
+        latents = vae.encode(images)        # [B, 4, 32, 32]
+
+        # Sample noise and timesteps for the forward diffusion process
+        noise = torch.randn_like(latents)
+        t = sample_random_timesteps(batch_size=latents.shape[0])
+
+        # Add noise to latents according to the DDPM forward process
+        noisy_latents = noise_scheduler.add_noise(latents, noise, t)
+
+        # CFG training: replace some captions with empty string
+        captions_cfg = apply_cfg_dropout(captions, p=0.1)
+        text_emb = encode_text_with_clip(captions_cfg)  # [B, 77, 512]
+
+        # Predict noise with U-Net and compute loss in latent space
+        noise_pred = unet(noisy_latents, t, text_emb).sample
+        loss = mse(noise_pred, noise)
+
+        optimizer.zero_grad()
+        loss.backward()
+        optimizer.step()
+
+        ...
+
+    save_checkpoint_if_needed(epoch, global_step, avg_loss)
+\end{lstlisting}
+
+\end{document}
