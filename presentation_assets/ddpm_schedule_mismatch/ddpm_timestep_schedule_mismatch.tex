@@ -1,0 +1,185 @@
+\documentclass[10pt]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[paperwidth=13.333333in,paperheight=7.5in,margin=0.36in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{tabularx}
+
+\definecolor{bg}{HTML}{07111F}
+\definecolor{panel}{HTML}{0D1B2E}
+\definecolor{paneltwo}{HTML}{12243A}
+\definecolor{text}{HTML}{F4F7FB}
+\definecolor{muted}{HTML}{A9B7C9}
+\definecolor{grid}{HTML}{2A3E55}
+\definecolor{cyan}{HTML}{37C8FF}
+\definecolor{amber}{HTML}{FFBD59}
+\definecolor{red}{HTML}{FF5F6D}
+\definecolor{green}{HTML}{48D597}
+
+\pagecolor{bg}
+\color{text}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+\setlength{\fboxsep}{5pt}
+\setlength{\tabcolsep}{4pt}
+
+\lstset{
+  basicstyle=\ttfamily\scriptsize\color{text},
+  keywordstyle=\color{cyan},
+  commentstyle=\color{muted},
+  backgroundcolor=\color{panel},
+  frame=single,
+  rulecolor=\color{grid},
+  showstringspaces=false,
+  columns=fullflexible,
+  aboveskip=2pt,
+  belowskip=2pt
+}
+
+\newcommand{\slidetitle}[2]{%
+  {\color{cyan}\rule{0.08cm}{0.58cm}}\hspace{0.18cm}%
+  \begin{minipage}[b]{0.92\linewidth}
+    {\fontsize{19}{21}\selectfont\bfseries\color{text}#1}\\[-0.03em]
+    {\fontsize{8.7}{10}\selectfont\color{muted}#2}
+  \end{minipage}
+  \vspace{0.17cm}
+}
+
+\newcommand{\panelbox}[1]{%
+  \colorbox{panel}{\begin{minipage}{0.965\linewidth}#1\end{minipage}}%
+}
+
+\newcommand{\sourcefooter}[1]{%
+  {\color{grid}\rule{\linewidth}{0.3pt}}\\[-0.13em]
+  {\fontsize{5.5}{6.5}\selectfont\color{muted}#1}
+}
+
+\begin{document}
+
+\slidetitle
+  {The 350-step run never goes ``past'' the 250-step image}
+  {Each sweep column restarts from pure noise; changing $N$ rebuilds the full timestep grid.}
+
+\begin{minipage}[t]{0.39\textwidth}
+\panelbox{
+{\color{cyan}\bfseries What the notebooks actually execute}
+\vspace{0.08cm}
+
+{\ttfamily\scriptsize
+latents = torch.randn(...)\hfill\textcolor{muted}{\# restart}\\
+sched.set\_timesteps(N)\hfill\textcolor{muted}{\# rebuild}\\
+for t in sched.timesteps: ...\hfill\textcolor{muted}{\# ends t=0}
+}
+}
+
+\vspace{0.08cm}
+\panelbox{
+{\color{cyan}\bfseries Default ``leading'' spacing}\\[-0.2em]
+\[
+  \boxed{t_{\mathrm{start}}(N)=(N-1)\left\lfloor\frac{1000}{N}\right\rfloor}
+\]
+{\scriptsize\color{muted}Floor division makes $t_{\mathrm{start}}$ sawtooth, not monotonic.}
+}
+
+\vspace{0.08cm}
+\panelbox{
+{\bfseries Exact schedule values}\\[-0.2em]
+{\scriptsize
+\begin{tabular}{rrrrl}
+\toprule
+$N$ & $\lfloor1000/N\rfloor$ & first $t$ & signal power & result \\
+\midrule
+250 & 4 & 996 & 0.002\% & \textcolor{green}{matched} \\
+300 & 3 & 897 & 2.51\% & \textcolor{amber}{degraded} \\
+350 & 2 & 698 & 20.4\% & \textcolor{red}{collapse} \\
+500 & 2 & 998 & 0.0002\% & \textcolor{green}{recovery predicted} \\
+\bottomrule
+\end{tabular}}
+
+\vspace{0.08cm}
+{\scriptsize\bfseries\color{red}At $N=350$: $698,696,\ldots,0$ skips all 301 levels $t=999\ldots699$.}
+}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{0.595\textwidth}
+\panelbox{\includegraphics[width=\linewidth]{assets/mnist_initial_condition_mismatch.png}}
+
+\vspace{0.08cm}
+\panelbox{
+\begin{minipage}[t]{0.46\linewidth}
+{\color{cyan}\bfseries Training marginal}\\[-0.2em]
+\[
+x_t=\sqrt{\bar\alpha_t}x_0+\sqrt{1-\bar\alpha_t}\,\epsilon
+\]
+\end{minipage}
+\hfill
+\begin{minipage}[t]{0.51\linewidth}
+{\bfseries At $N=350$, $t=698$ implies}\\[-0.2em]
+\[
+\textcolor{red}{x_{698}=0.452x_0+0.892\epsilon}
+\]
+{\scriptsize But the sampler supplies $\epsilon$: zero signal.}
+\end{minipage}
+}
+
+\vspace{0.08cm}
+\colorbox{red!16!bg}{\begin{minipage}{0.965\linewidth}
+{\color{red}\bfseries CAUSE}\quad
+{\bfseries The first model query is off-distribution: pure noise is mislabeled as a partly structured sample.}\\[-0.05em]
+{\scriptsize\color{muted}This is failed reverse sampling / persistent noise, not a valid DDPM chain continuing below $t=0$.}
+\end{minipage}}
+\end{minipage}
+
+\vfill
+\colorbox{cyan!11!bg}{\begin{minipage}{0.985\linewidth}
+{\color{cyan}\bfseries FALSIFIABLE SIGNATURE}\quad
+{\small A true ``too many updates'' failure should worsen monotonically. This scheduler artifact predicts recovery at $N=500$, because the default leading grid jumps back to $t_{\rm start}=998$.}
+\end{minipage}}
+
+\vspace{0.10cm}
+\sourcefooter{Sources: Experiment 1 scheduler proof + raw MNIST digit; Experiment 3 generation helper; local Diffusers 0.35.2.}
+
+\newpage
+
+\slidetitle
+  {Experiment 3: collapse follows the wrong start timestep}
+  {Within each row: fixed prompt, guidance, and initial seed; 350 steps collapses across every tested style.}
+
+\begin{minipage}[t]{0.68\textwidth}
+\panelbox{\includegraphics[width=\linewidth]{assets/wikiart_200_350_selected_grid.png}}
+\vspace{0.02cm}
+{\centering\scriptsize\color{muted}Observed across independent runs---not snapshots from one trajectory.\par}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{0.305\textwidth}
+\panelbox{\includegraphics[width=\linewidth]{assets/schedule_start_vs_fid.png}}
+
+\vspace{0.08cm}
+\colorbox{red!15!bg}{\begin{minipage}{0.94\linewidth}
+{\color{red}\bfseries WHY 350 FAILS}\\[-0.05em]
+{\small\bfseries The grid $698,696,\ldots,0$ skips the high-noise phase where coarse structure should emerge.}
+\end{minipage}}
+
+\vspace{0.08cm}
+\colorbox{green!13!bg}{\begin{minipage}{0.94\linewidth}
+{\color{green}\bfseries FIX + DECISIVE A/B}\\[-0.05em]
+{\scriptsize\ttfamily timestep\_spacing="linspace"}\\
+{\scriptsize or a custom grid starting at 999.}\\[0.06em]
+{\scriptsize\color{muted}Hold prompt, $x_{\rm init}$, and scheduler RNG fixed. Recovery at $N=350$ isolates the mismatch.}
+\end{minipage}}
+
+\vspace{0.08cm}
+{\scriptsize\color{cyan}\bfseries LDM:}\ {\scriptsize replace $x_t$ by VAE latent $z_t$; the scheduler mathematics is unchanged.}
+\end{minipage}
+
+\vfill
+\sourcefooter{Sources: Experiment 3 multi-style sweep and FID notebook (32 real / 32 generated per $N$; corroborative).}
+
+\end{document}

@@ -15,6 +15,12 @@ from torchvision.datasets import MNIST
 import torchvision.transforms as transforms
 from tqdm import tqdm
 import os
+from pathlib import Path
+
+
+# Absolute project paths (avoid cwd-dependent relative paths)
+PROJECT_ROOT = Path(__file__).resolve().parent
+DATASET_CACHE_DIR = PROJECT_ROOT / "dataset_cache"
 
 
 class MNISTClassifier(nn.Module):
@@ -252,8 +258,8 @@ def get_mnist_dataloaders(batch_size=128, normalize_range='neg1to1'):
     else:
         raise ValueError(f"Unknown normalize_range: {normalize_range}")
     
-    train_dataset = MNIST(root='./dataset_cache', train=True, download=True, transform=transform)
-    test_dataset = MNIST(root='./dataset_cache', train=False, download=True, transform=transform)
+    train_dataset = MNIST(root=str(DATASET_CACHE_DIR), train=True, download=True, transform=transform)
+    test_dataset = MNIST(root=str(DATASET_CACHE_DIR), train=False, download=True, transform=transform)
     
     train_loader = DataLoader(train_dataset, batch_size=batch_size, shuffle=True, num_workers=2)
     test_loader = DataLoader(test_dataset, batch_size=batch_size, shuffle=False, num_workers=2)
@@ -274,9 +280,9 @@ if __name__ == "__main__":
     print(f"Model created with {sum(p.numel() for p in model.parameters()):,} parameters")
     
     # Train
-    checkpoint_dir = "./checkpoints"
-    os.makedirs(checkpoint_dir, exist_ok=True)
-    save_path = os.path.join(checkpoint_dir, "mnist_classifier.pt")
+    checkpoint_dir = PROJECT_ROOT / "checkpoints"
+    checkpoint_dir.mkdir(parents=True, exist_ok=True)
+    save_path = str(checkpoint_dir / "mnist_classifier.pt")
     
     model, history = train_mnist_classifier(
         model, train_loader, test_loader, device,

@@ -249,13 +249,14 @@ export JUPYTER_CONFIG_DIR="/tmp/jupyter_config_${SLURM_JOB_ID}"
 mkdir -p "$JUPYTER_CONFIG_DIR"
 
 # Start Jupyter Lab in the background so we can query it
+# Use modern Jupyter Server 2.x authentication config (IdentityProvider.token instead of deprecated ServerApp.token)
 jupyter lab \
     --no-browser \
     --ip=0.0.0.0 \
     --port=$AVAILABLE_PORT \
     --notebook-dir="$NOTEBOOK_DIR" \
     --ServerApp.allow_root=True \
-    --ServerApp.token="" \
+    --IdentityProvider.token="" \
     --ServerApp.password="" \
     --ServerApp.open_browser=False &
 

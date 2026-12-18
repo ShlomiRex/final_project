@@ -17,15 +17,24 @@ stable_diffusion_research/outputs/checkpoints/
 dataset_cache/
 *.fdb_latexmk
 *.fls
+*.aux
 *.log
 *.out
+*.err
 *.lock
 old/stable_diffusion/notebooks-old/complete_new_model/diffusers/outputs/
 old/stable_diffusion_research/mlruns/
 
 slurm/logs/
+slurm/**/logs/
 notebooks/.ipynb_checkpoints/
 research-paper/src/main.synctex.gz
 outputs/
 research-paper/src/%OUTDIR%/main.toc
 notebooks/04_celeba_hq_experiment/.ipynb_checkpoints/*
+
+# Rebuildable presentation outputs
+presentation_assets/generated_deck/
+presentation_assets/loss_landscape_*.gif
+presentation_assets/loss_landscape_*_preview.png
+presentation_assets/latex_snippets/*.pdf

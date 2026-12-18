@@ -1,0 +1,52 @@
+\documentclass{article}
+\usepackage[paperwidth=20.5cm,paperheight=4.1cm,margin=0.25cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{xcolor}
+\usepackage{array}
+\pagestyle{empty}
+
+\definecolor{promptblue}{RGB}{49,96,166}
+\definecolor{clipgreen}{RGB}{56,135,99}
+\definecolor{latentorange}{RGB}{210,124,54}
+\definecolor{modelpurple}{RGB}{118,92,170}
+\definecolor{imagegray}{RGB}{80,87,96}
+\definecolor{boxfill}{RGB}{248,250,252}
+
+\setlength{\fboxsep}{7pt}
+\setlength{\fboxrule}{1.1pt}
+\renewcommand{\arraystretch}{1.35}
+
+\newcommand{\pipelinebox}[3]{%
+  {\color{#1}\fbox{%
+    \color{black}\begin{minipage}[c][1.05cm][c]{2.55cm}
+      \centering\sffamily\textbf{#2}\\[-1pt]\small #3
+    \end{minipage}%
+  }}%
+}
+
+\begin{document}
+\centering
+\vspace*{0.15cm}
+
+\begin{tabular}{@{}c@{\hspace{0.28cm}}c@{\hspace{0.28cm}}c@{\hspace{0.28cm}}c@{\hspace{0.28cm}}c@{\hspace{0.28cm}}c@{\hspace{0.28cm}}c@{\hspace{0.28cm}}c@{\hspace{0.28cm}}c@{}}
+\pipelinebox{promptblue}{Text Prompt}{``a smiling face''}
+& {\Large$\rightarrow$}
+& \pipelinebox{clipgreen}{CLIP}{Text Encoder}
+& {\Large$\rightarrow$}
+& \pipelinebox{latentorange}{Text}{Embedding}
+& {\Large$\rightarrow$}
+& \pipelinebox{modelpurple}{Diffusion Model}{UNet Denoiser}
+& {\Large$\rightarrow$}
+& \pipelinebox{imagegray}{Generated}{Image}
+\end{tabular}
+
+\vspace{0.45cm}
+
+{\sffamily\small\color{imagegray}
+\begin{tabular}{@{}p{4.8cm}@{\hspace{4.7cm}}p{5.8cm}@{}}
+\centering Convert words to numbers &
+\centering Start from noise and denoise step by step
+\end{tabular}}
+
+\end{document}
