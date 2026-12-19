@@ -38,3 +38,7 @@ presentation_assets/generated_deck/
 presentation_assets/loss_landscape_*.gif
 presentation_assets/loss_landscape_*_preview.png
 presentation_assets/latex_snippets/*.pdf
+
+# Local inference/demo caches
+.hf_cache/
+.venv310/
