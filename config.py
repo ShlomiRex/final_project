@@ -33,7 +33,8 @@ from pathlib import Path
 # Project Paths
 # =============================================================================
 
-PROJECT_ROOT = Path("/home/doshlom4/work/final_project")
+# Repo-relative (works on Windows/Linux); original HPC path: /home/doshlom4/work/final_project
+PROJECT_ROOT = Path(__file__).resolve().parent
 
 # Data paths
 DATASET_CACHE_DIR = PROJECT_ROOT / "dataset_cache"
@@ -197,7 +198,7 @@ TRAIN_CIFAR10_CONFIG = {
     "batch_size": 128,
     "num_train_timesteps": 1000,
     "beta_schedule": "squaredcos_cap_v2",
-    "checkpoint_every_n_epochs": 10,
+    "checkpoint_every_n_epochs": 1,
 }
 
 # Training configuration for WikiArt (even smaller batch size for 128×128 images)
